@@ -125,6 +125,7 @@
 
       @if (seller(); as seller) {
         <div class="seller-box">
+          <app-avatar size="sm" [name]="seller.displayName" [avatarUrl]="seller.avatarUrl" />
           <div class="seller-box-body">
             <a
               class="seller-box-name"

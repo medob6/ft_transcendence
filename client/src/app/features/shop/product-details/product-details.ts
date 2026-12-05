@@ -14,6 +14,7 @@ import { QtyStepper } from "../../../shared/components/qty-stepper/qty-stepper";
 import { CartService } from "../../../core/services/cart.service";
 import { ToastService, toastTypes } from "../../../core/services/toast.service";
 import { ErrorPage } from "../../../shared/components/error-page/error-page";
+import { Avatar } from "../../../shared/components/avatar/avatar";
 import { AccountService } from "../../../core/services/account.service";
 import { SignalrService } from "../../../core/services/signalr.service";
 
@@ -27,7 +28,7 @@ type StockLevel = "in" | "low" | "out";
 
 @Component({
   selector: "app-product-details",
-  imports: [RouterLink, CurrencyPipe, TranslocoPipe, Icon, Button, QtyStepper, ErrorPage],
+  imports: [RouterLink, CurrencyPipe, TranslocoPipe, Icon, Button, QtyStepper, ErrorPage, Avatar],
   templateUrl: "./product-details.html",
   styleUrl: "./product-details.css",
 })
