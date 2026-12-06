@@ -143,6 +143,12 @@ var app = builder.Build();
 
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseForwardedHeaders();
+// Health probes must run even when cookie validation cannot reach the database.
+app.UseHealthChecks("/health", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("readiness")
+});
+app.UseServiceStatus();
 app.UseRouting();
 // Prevent registration through Identity's built-in endpoint.
 // All registration must go through AccountController.
@@ -183,11 +189,6 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.MapHealthChecks("/health", new HealthCheckOptions
-{
-    Predicate = registration => registration.Tags.Contains("readiness")
-});
-app.MapServiceStatus();
 app.MapControllers().RequireRateLimiting(RateLimitingExtensions.ApiPolicy);
 app.MapHub<RealtimeHub>("/api/hubs/realtime")
     .RequireRateLimiting(RateLimitingExtensions.HubPolicy);
