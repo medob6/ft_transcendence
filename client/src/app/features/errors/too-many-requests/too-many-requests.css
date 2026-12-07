@@ -1,1 +1,13 @@
 @reference "#styles";
+
+.countdown {
+  @apply flex flex-col items-center gap-1 tabular-nums;
+}
+
+.countdown-timer {
+  @apply text-3xl font-extrabold text-primary tabular-nums;
+}
+
+.countdown-label {
+  @apply text-sm text-muted;
+}

@@ -3,4 +3,41 @@
   [code]="'errors.tooManyRequests.code' | transloco"
   [heading]="'errors.tooManyRequests.title' | transloco"
   [lead]="'errors.tooManyRequests.lead' | transloco"
-/>
+>
+  <div class="countdown" errorExtra aria-live="polite">
+    @if (rateLimitService.isBlocked()) {
+      <p class="countdown-timer" dir="ltr" aria-hidden="true">
+        {{ rateLimitService.remainingSeconds() }}
+      </p>
+      <p class="countdown-label">
+        {{
+          "errors.tooManyRequests.countdown"
+            | transloco: { seconds: rateLimitService.remainingSeconds() }
+        }}
+      </p>
+    } @else {
+      <p class="countdown-label">
+        {{ "errors.tooManyRequests.ready" | transloco }}
+      </p>
+    }
+  </div>
+
+  <button
+    type="button"
+    appButton="filled"
+    [disabled]="rateLimitService.isBlocked()"
+    (click)="tryAgain()"
+  >
+    <app-icon name="refresh" />
+    {{ "shop.tryAgain" | transloco }}
+  </button>
+  <button
+    type="button"
+    appButton="text"
+    [disabled]="rateLimitService.isBlocked()"
+    (click)="goHome()"
+  >
+    <app-icon name="home" />
+    {{ "nav.home" | transloco }}
+  </button>
+</app-error-page>
