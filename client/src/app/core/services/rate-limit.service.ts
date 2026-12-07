@@ -3,6 +3,7 @@ import { computed, Injectable, signal } from "@angular/core";
 const DEFAULT_RETRY_SECONDS = 60;
 const BLOCKED_UNTIL_KEY = "rateLimit.blockedUntil";
 const RETURN_URL_KEY = "rateLimit.returnUrl";
+const RATE_LIMIT_PATH = "/too-many-requests";
 
 @Injectable({ providedIn: "root" })
 export class RateLimitService {
@@ -44,6 +45,15 @@ export class RateLimitService {
     }
 
     return true;
+  }
+
+  saveReturnUrl(url: string): void {
+    if (this.returnUrl() || !url || url.startsWith(RATE_LIMIT_PATH)) {
+      return;
+    }
+
+    this.returnUrl.set(url);
+    sessionStorage.setItem(RETURN_URL_KEY, url);
   }
 
   private parseRetryAfter(retryAfter?: string | number | null): number {
