@@ -7,6 +7,7 @@ import { environment } from "../../../environments/environment";
 import { AccountService } from "./account.service";
 import { LogoutService } from "./logout.service";
 import { NotificationService } from "./notification.service";
+import { RateLimitService } from "./rate-limit.service";
 import { ToastService, toastTypes } from "./toast.service";
 import { ProductEvent } from "../../shared/models/product";
 import { SellerEvent } from "../../shared/models/seller";
@@ -16,6 +17,7 @@ import { OrderEvent, SaleEvent } from "../../shared/models/order";
 export class SignalrService {
   private accountService = inject(AccountService);
   private notificationService = inject(NotificationService);
+  private rateLimitService = inject(RateLimitService);
   private toastService = inject(ToastService);
   private transloco = inject(TranslocoService);
   private logoutService = inject(LogoutService);
@@ -81,6 +83,10 @@ export class SignalrService {
     // Runs each time the user changes (app start, log in, log out): the hub
     // reads the cookie only when the connection opens, so it opens again
     effect(() => {
+      if (this.rateLimitService.isBlocked()) {
+        void this.stopHubConnection();
+        return;
+      }
       // Read first, so the effect runs again when it turns true
       if (!this.userKnown()) {
         return;
@@ -107,6 +113,10 @@ export class SignalrService {
   // Opens the live connection to the API. With the cookie of a user, or as a visitor
   createHubConnection(isRetry = false) {
     this.clearRetryTimer();
+
+    if (this.rateLimitService.isBlocked() || this.rateLimitService.isActive()) {
+      return;
+    }
 
     // Already open: keep it
     if (this.hubConnection) {
@@ -296,6 +306,9 @@ export class SignalrService {
   // Tries to open the connection again after 5 s, 10 s, 30 s, then every 30 s
   private scheduleRetry() {
     this.clearRetryTimer();
+    if (this.rateLimitService.isBlocked() || this.rateLimitService.isActive()) {
+      return;
+    }
     const index = Math.min(this.retryStep, this.retryWaitsMs.length - 1);
     const delay = this.retryWaitsMs[index];
     this.retryStep++;
