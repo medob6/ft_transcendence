@@ -147,6 +147,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: "too-many-requests",
+    loadComponent: () =>
+      import("./features/errors/too-many-requests/too-many-requests").then(
+        (m) => m.TooManyRequests,
+      ),
+  },
+  {
     path: "account/my-orders",
     loadComponent: () =>
       import("./features/orders/my-orders/my-orders").then((m) => m.MyOrders),
