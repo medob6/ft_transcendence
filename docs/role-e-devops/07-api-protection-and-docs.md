@@ -12,12 +12,12 @@ Main evidence: `6893d17e`, `6642548b`, and `6651bc3c`. The large October commit 
 
 | Layer | Current configuration | Scope |
 | --- | --- | --- |
-| Nginx ordinary API zone | `500r/m`, burst `100`, `nodelay` | Shared bucket keyed on `$server_name`, across ordinary API traffic |
+| Nginx ordinary API zone | `150r/m`, burst `100`, `nodelay` | Shared bucket keyed on `$server_name`, across ordinary API traffic |
 | ASP.NET ordinary API policy | Fixed window; effective appsettings value `100` permits / `60` seconds; no queue | Bucket per normalized client IP |
 
 The API extension fallback is 60 permits per 60 seconds when settings are absent, while checked-in `appsettings.json` sets 100. Present the effective configured value, not just the fallback.
 
-Nginx's shared limit can reject traffic before the backend's per-IP limit. It is a global allowance in this configuration, not an independent 500-request allowance for each visitor. People behind one NAT address also share the backend IP bucket.
+Nginx's shared limit can reject traffic before the backend's per-IP limit. It is a global allowance in this configuration, not an independent 150-request allowance for each visitor. People behind one NAT address also share the backend IP bucket.
 
 ## Backend behavior
 
@@ -28,6 +28,8 @@ Nginx's shared limit can reject traffic before the backend's per-IP limit. It is
 The general API limiter runs before authentication in the current middleware sequence and uses IP addresses, not user IDs. Ownership checks and authentication solve different problems and still belong in protected endpoints/services.
 
 ## Special traffic
+
+**Images:** downloads under `/api/images/` bypass nginx's request limiter and the backend's API policy. Upload and edit controller actions still count as ordinary API requests.
 
 **SignalR:** the `hub` policy uses a per-IP concurrency limiter, defaulting to 20. It governs concurrent requests/connections covered by the mapped hub policy, rather than applying the ordinary short-request fixed window to a long-lived connection.
 
