@@ -558,8 +558,8 @@
     "s10_title": "10. Changes to this policy",
     "s10_p1": "We may update this page when the site changes. The new date will be shown at the top.",
     "team": {
-      "a": "Tech Lead · backend core · database",
-      "b": "Backend features",
+      "a": "Backend core · database",
+      "b": "Tech Lead · backend features",
       "c": "Frontend core",
       "d": "Product Owner · frontend features",
       "e": "Project Manager · DevOps",

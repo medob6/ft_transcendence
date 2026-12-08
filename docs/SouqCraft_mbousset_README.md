@@ -6,7 +6,7 @@ This document is a standalone, copy-ready account of my work on SouqCraft. It su
 
 ### Role and impact
 
-**Role:** Backend Developer (Team B). I helped set up the early backend foundation and subsequently worked across ASP.NET Core Identity, authentication and authorization, Google OAuth, Redis shopping carts, buyer/seller orders, Stripe payments, refunds, webhooks, background reconciliation, SignalR realtime features, administrative functionality, security, performance and integration fixes.
+**Role:** Tech Lead, Backend Developer (Team B). I helped set up the early backend foundation and subsequently worked across ASP.NET Core Identity, authentication and authorization, Google OAuth, Redis shopping carts, buyer/seller orders, Stripe payments, refunds, webhooks, background reconciliation, SignalR realtime features, administrative functionality, security, performance and integration fixes.
 
 At the time this contribution summary was compiled, the account **medob6** had **47 merged pull requests** in the project. This is supporting Git history, not a precise measurement of individual effort.
 

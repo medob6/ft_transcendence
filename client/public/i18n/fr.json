@@ -558,8 +558,8 @@
     "s10_title": "10. Modifications de cette politique",
     "s10_p1": "Nous pouvons mettre à jour cette page quand le site change. La nouvelle date sera affichée en haut.",
     "team": {
-      "a": "Responsable technique · cœur du backend · base de données",
-      "b": "Fonctionnalités backend",
+      "a": "Cœur du backend · base de données",
+      "b": "Responsable technique · fonctionnalités backend",
       "c": "Cœur du frontend",
       "d": "Product Owner · fonctionnalités frontend",
       "e": "Chef de projet · DevOps",

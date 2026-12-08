@@ -16,8 +16,8 @@
 
 | | Subject role | Track | Owns |
 |---|---|---|---|
-| **A** | Tech Lead | Backend core + database | Architecture, migrations, schema, spec pattern, order aggregate, public API, code review |
-| **B** | Developer | Backend features | Auth, roles, users, friends, SignalR hub, orders, Stripe |
+| **A** | Developer | Backend core + database | Architecture, migrations, schema, spec pattern, order aggregate, public API, code review |
+| **B** | Tech Lead | Backend features | Auth, roles, users, friends, SignalR hub, orders, Stripe |
 | **C** | Developer | Frontend core | Angular architecture, state, real-time client, RTL, responsive, clean console |
 | **D** | Product Owner | Frontend features | Forms, guards, chat and profile UI, admin UI, coupons, i18n, Privacy Policy & ToS |
 | **E** | Project Manager | DevOps + features | Docker, HTTPS, secrets, CI, file upload, 2FA, health checks, README, the board |

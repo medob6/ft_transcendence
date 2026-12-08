@@ -1,7 +1,7 @@
 # Role B — Mohamed Boussetta | SouqCraft backend contributions
 
 > Supporting evidence for the project README and 42 evaluation. Main role:
-> ASP.NET Core backend development, with shared integration across Team A's
+> Tech Lead and ASP.NET Core backend development, with shared integration across Team A's
 > database/schema, Team C/D frontend and Team E's deployment systems.
 > This is not a claim to exclusive authorship of every related source file.
 

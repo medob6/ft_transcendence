@@ -5,7 +5,7 @@ export const team = [
     name: "Imane Joubair",
     initials: "IJ",
     github: "ImaneJb1",
-    role: "techLead",
+    role: "developer",
   },
   {
     id: "mohamed",
@@ -13,7 +13,7 @@ export const team = [
     name: "Mohamed Boussetta",
     initials: "MB",
     github: "medob6",
-    role: "developer",
+    role: "techLead",
   },
   {
     id: "alae",

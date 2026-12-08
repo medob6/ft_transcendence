@@ -14,8 +14,8 @@ SouqCraft is run by the ft_transcendence student team. For any question about yo
 
 | Name | Role | GitHub |
 |---|---|---|
-| Imane Joubair | Tech Lead · backend core · database | [@ImaneJb1](https://github.com/ImaneJb1) |
-| Mohamed Boussetta | Backend features | [@medob6](https://github.com/medob6) |
+| Imane Joubair | Backend core · database | [@ImaneJb1](https://github.com/ImaneJb1) |
+| Mohamed Boussetta | Tech Lead · backend features | [@medob6](https://github.com/medob6) |
 | Alae Azzaoui | Frontend core | [@AzzaouiAlae](https://github.com/AzzaouiAlae) |
 | Youness Anflous | Product Owner · frontend features | [@ma1loc](https://github.com/ma1loc) |
 | Ilyas | Project Manager · DevOps | [@meslakiam](https://github.com/meslakiam) |

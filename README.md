@@ -41,8 +41,8 @@ Quick links: [Instructions](#instructions), [Team](#team-information),
 
 | Member | Role(s) | Main track |
 | --- | --- | --- |
-| **ijoubair** — Imane Joubair (A) | Tech Lead; Backend Developer | Order/follow/notification/API-key schema & migrations, caching, import/export, notifications |
-| **mbousset** — Mohamed Boussetta (B) | Backend Developer | Core backend setup, Identity & permissions, multi-seller orders, Stripe payments, SignalR hub |
+| **ijoubair** — Imane Joubair (A) | Backend Developer | Order/follow/notification/API-key schema & migrations, caching, import/export, notifications |
+| **mbousset** — Mohamed Boussetta (B) | Tech Lead; Backend Developer | Core backend setup, Identity & permissions, multi-seller orders, Stripe payments, SignalR hub |
 | **aazzaoui** — Alae Azzaoui (C) | Frontend Core Developer | Angular architecture, custom design system, core marketplace screens, SignalR client, Redis cart, RTL layout |
 | **yanflous** — Youness Anflous (D) | Product Owner; Frontend Developer | Auth/OAuth/2FA UI, profile/avatar, checkout/orders/sales/admin UI, i18n (en/fr/ar), legal pages |
 | **imeslaki** — Ilyas Meslakiam (E) | Project Manager; DevOps & Feature Developer | Docker/Compose, HTTPS Nginx, Infisical secrets, CI, file storage, rate limits/Swagger, health & backups |

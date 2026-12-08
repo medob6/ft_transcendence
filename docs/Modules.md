@@ -12,7 +12,7 @@ Across the whole project, 72 of 146 items are ⚑ — the course covers about 51
 
 ---
 
-## A — Tech Lead · backend core · database
+## A — backend core · database
 
 *9 of 30 items ⚑*
 
@@ -56,7 +56,7 @@ Across the whole project, 72 of 146 items are ⚑ — the course covers about 51
 
 ---
 
-## B — backend features
+## B — Tech Lead · backend features
 
 *8 of 27 items ⚑*
 
