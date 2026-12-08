@@ -657,6 +657,13 @@
       "title": "Something went wrong on our side",
       "lead": "It's not your fault. Try again in a moment."
     },
+    "tooManyRequests": {
+      "code": "Error 429",
+      "title": "Too many requests",
+      "lead": "You sent too many requests in a short time. Wait a moment, then try again.",
+      "countdown": "Try again in {{seconds}}s",
+      "ready": "You can try again now."
+    },
     "unauthorized": "Please log in again.",
     "forbidden": "You can't do this with your account."
   },

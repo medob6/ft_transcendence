@@ -5,9 +5,9 @@ namespace API.Extensions;
 
 public static class HealthStatusExtensions
 {
-    public static IEndpointConventionBuilder MapServiceStatus(this IEndpointRouteBuilder endpoints)
+    public static IApplicationBuilder UseServiceStatus(this IApplicationBuilder app)
     {
-        return endpoints.MapHealthChecks("/health/status", new HealthCheckOptions
+        return app.UseHealthChecks("/health/status", new HealthCheckOptions
         {
             Predicate = registration => registration.Tags.Contains("readiness") ||
                 registration.Tags.Contains("status"),

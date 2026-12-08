@@ -657,6 +657,13 @@
       "title": "Un problème est survenu de notre côté",
       "lead": "Ce n'est pas de votre faute. Réessayez dans un instant."
     },
+    "tooManyRequests": {
+      "code": "Erreur 429",
+      "title": "Trop de requêtes",
+      "lead": "Vous avez envoyé trop de requêtes en peu de temps. Patientez un instant, puis réessayez.",
+      "countdown": "Réessayez dans {{seconds}} s",
+      "ready": "Vous pouvez réessayer maintenant."
+    },
     "unauthorized": "Veuillez vous reconnecter.",
     "forbidden": "Vous ne pouvez pas faire cela avec votre compte."
   },

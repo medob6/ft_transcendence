@@ -6,14 +6,13 @@ A health check tests whether a service is working. Monitoring tools and Docker
 use health endpoints to check the application.
 
 A status page displays the results for people. The backend already provides a
-JSON status report. A frontend page at `/status` is planned; it is not currently
-implemented.
+JSON status report. The public frontend page at `/status` displays that report.
 
 | URL | Purpose | Response |
 | --- | --- | --- |
 | `/health` | Check SQL Server and Redis readiness | Plain text |
 | `/health/status` | Check SQL Server, Redis, and backup freshness | JSON |
-| `/status` | Planned frontend page displaying the JSON | Not implemented yet |
+| `/status` | Public frontend page displaying the JSON | HTML page |
 
 Use `/health` without a trailing slash. There is no separate `/health/live` endpoint.
 
@@ -129,7 +128,7 @@ SQL Server connectivity uses the framework's built-in database health check.
 The extension formats check results; it does not perform the dependency checks
 itself. No standalone test script is required to serve these endpoints.
 
-## Planned frontend `/status` page
+## Frontend `/status` page
 
 - Allow access without logging in.
 - Request `/health/status` once when the page opens.
@@ -152,4 +151,24 @@ curl --cacert secrets/certs/dev.crt https://localhost:8443/health/status
 ```
 
 You can also open these URLs directly in your browser. `/health/status` displays
-the JSON report; it is separate from the planned frontend `/status` page.
+the JSON report; it is separate from the frontend `/status` page.
+
+## Testing service outages
+
+Both health endpoints run before authentication, so a browser's existing login
+cookie cannot turn a database outage into an authentication exception.
+
+- Stop SQL Server with `docker stop mssql`, then request `/health/status`.
+  Expect HTTP `503`, overall `unhealthy`, SQL Server `unhealthy`, and API
+  `healthy` because the API is still serving the report. Restart with
+  `docker start mssql`.
+- Stop the API with `docker stop api`, then request `/health/status` through
+  Nginx. Expect HTTP `503`, overall `unhealthy`, API `unhealthy`, and SQL Server,
+  Redis, and backups `unknown`: Nginx cannot check those dependencies.
+  `/health` returns HTTP `503` with `Unhealthy`. Restart with `docker start api`.
+- Open `/status` while signed in and repeat the tests, clicking Refresh after
+  each change. The page displays valid `503` reports, including unknown service
+  states. Background login checks handle their own errors during startup.
+
+Nginx must remain running to serve the page and the API-outage report. If Nginx
+or the host is also unavailable, an external monitor is needed to report it.
