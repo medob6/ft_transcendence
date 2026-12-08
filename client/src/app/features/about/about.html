@@ -23,7 +23,7 @@
       <li>
         {{ "about.design" | transloco }}
         <a
-          href="https://claude.ai/artifact/Kac9fN2iv7X8mdiQqB7qhw"
+          href="https://azzaouialae.github.io/ft_transcendence_design/"
           target="_blank"
           rel="noopener"
         >
@@ -119,22 +119,14 @@
               </h4>
               <ul class="arch-parts">
                 @for (feature of layer.rows; track feature.id) {
-                  <li class="arch-part" [class.in-progress]="feature.inProgress" [class.faded]="isFaded(feature)">
+                  <li class="arch-part" [class.faded]="isFaded(feature)">
                     <span class="arch-bars" aria-hidden="true">
                       @for (owner of feature.owners; track owner.id) {
                         <span [class]="'person-' + owner.letter.toLowerCase()"></span>
                       }
                     </span>
                     <span class="arch-part-name">
-                      <span>
-                        {{ ("about.features." + feature.id) | transloco }}
-                      </span>
-                      @if (feature.inProgress) {
-                        <span class="feature-status">
-                          <app-icon name="schedule" />
-                          {{ "about.inProgress" | transloco }}
-                        </span>
-                      }
+                      {{ ("about.features." + feature.id) | transloco }}
                     </span>
                     <span class="arch-owners">
                       @for (owner of feature.owners; track owner.id) {

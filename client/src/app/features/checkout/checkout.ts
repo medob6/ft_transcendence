@@ -12,6 +12,7 @@ import { Address } from "../../shared/models/user";
 import { DeliveryMethod } from "../../shared/models/order";
 import { DeliveryStep } from "./steps/delivery-step/delivery-step";
 import { Router } from "@angular/router";
+import { Alert } from "../../shared/components/alert/alert";
 
 @Component({
   imports: [
@@ -22,6 +23,7 @@ import { Router } from "@angular/router";
     CurrencyPipe,
     Icon,
     DeliveryStep,
+    Alert,
   ],
   selector: "app-checkout",
   styleUrl: "./checkout.css",
@@ -40,12 +42,15 @@ export class Checkout {
     with or without (save check-box)
   */
   shippingAddress = signal<Address | null>(null);
+  orderError = signal<string | null>(null);
+  orderTotal = signal<number | null>(null);
   private router = inject(Router);
   private checkedCart = false;
 
   constructor() {
     effect(() => {
       this.checkoutSteps();
+      this.orderError.set(null);
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
@@ -68,6 +73,13 @@ export class Checkout {
   );
 
   total = computed(
-    () => this.subtotal() + (this.clientDeliveryMethod()?.price ?? 0),
+    () =>
+      this.orderTotal() ??
+      this.subtotal() + (this.clientDeliveryMethod()?.price ?? 0),
   );
+
+  submitOrder(payment: PaymentStep) {
+    this.orderError.set(null);
+    payment.pay();
+  }
 }

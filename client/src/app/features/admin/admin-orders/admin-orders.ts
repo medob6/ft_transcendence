@@ -1,4 +1,6 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { merge, Subscription } from "rxjs";
 import { CurrencyPipe, DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { HttpErrorResponse } from "@angular/common/http";
@@ -16,6 +18,7 @@ import { Separator } from "../../../shared/directives/separator";
 import { AdminService, ADMIN_PAGE_SIZE } from "../../../core/services/admin.service";
 import { ToastService, toastTypes } from "../../../core/services/toast.service";
 import { ConfirmationDialogService } from "../../../core/services/confirmation-dialog.service";
+import { SignalrService } from "../../../core/services/signalr.service";
 import { DialogType } from "../../../shared/models/confirmation-dialog.model";
 import { AdminOrder, AdminOrderStatus } from "../../../shared/models/admin";
 import { Pagination } from "../../../shared/models/pagination";
@@ -48,6 +51,8 @@ export class AdminOrders {
   private toastServ = inject(ToastService);
   private translocoServ = inject(TranslocoService);
   private confirmServ = inject(ConfirmationDialogService);
+  private signalrService = inject(SignalrService);
+  private destroyRef = inject(DestroyRef);
 
   readonly pageSize = ADMIN_PAGE_SIZE;
 
@@ -63,6 +68,7 @@ export class AdminOrders {
   status = signal<StatusFilter>("all");
   pageIndex = signal<number>(0);
   orders = signal<Pagination<AdminOrder> | null>(null);
+  private ordersRequest?: Subscription;
 
   statusLabel = computed(
     () => this.filters.find((f) => f.value === this.status())?.label ?? "admin.orders.all",
@@ -70,13 +76,28 @@ export class AdminOrders {
 
   ngOnInit() {
     this.loadOrders();
+
+    this.destroyRef.onDestroy(() => {
+      this.ordersRequest?.unsubscribe();
+    });
+
+    merge(this.signalrService.ordersChanged, this.signalrService.reconnected)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadOrders();
+      });
   }
 
   loadOrders() {
+    this.ordersRequest?.unsubscribe();
     const status = this.status() === "all" ? null : (this.status() as AdminOrderStatus);
-    this.adminServ.getOrders(status, this.pageIndex()).subscribe({
-      next: (res) => this.orders.set(res),
-      error: () => this.showError("admin.orders.loadFailed"),
+    this.ordersRequest = this.adminServ.getOrders(status, this.pageIndex()).subscribe({
+      next: (res) => {
+        this.orders.set(res);
+      },
+      error: () => {
+        this.showError("admin.orders.loadFailed");
+      },
     });
   }
 

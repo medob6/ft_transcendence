@@ -17,6 +17,7 @@ public sealed class OrderCheckoutService(
     IUnitOfWork unitOfWork,
     ICacheService cache,
     IRealtimeEventSender events,
+    INotificationService notifications,
     ILogger<OrderCheckoutService> logger) : IOrderCheckoutService
 {
     public async Task<CheckoutResult> CreateAsync(
@@ -186,6 +187,38 @@ public sealed class OrderCheckoutService(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Order {OrderId} saved but cart cleanup failed", order.Id);
+        }
+
+        try
+        {
+            await notifications.CreateNotificationAsync(
+                order.BuyerId,
+                NotificationType.OrderPlaced,
+                order.Id,
+                $"#{order.Id}");
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(
+                error,
+                "Order {OrderId} saved but buyer notification failed",
+                order.Id);
+        }
+
+        try
+        {
+            await events.SendToGroupAsync(
+                "Admins",
+                "OrdersChanged",
+                new { id = order.Id },
+                CancellationToken.None);
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(
+                error,
+                "Order {OrderId} saved but admin realtime event failed",
+                order.Id);
         }
 
         return new CheckoutResult(order, null, Created: true);

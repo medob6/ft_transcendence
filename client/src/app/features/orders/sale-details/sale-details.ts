@@ -1,4 +1,6 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { Subscription } from "rxjs";
 import { Icon } from "../../../shared/components/icon/icon";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { CurrencyPipe, DatePipe } from "@angular/common";
@@ -12,6 +14,7 @@ import { DeliveryService } from "../../../core/services/delivery.service";
 import { ToastService, toastTypes } from "../../../core/services/toast.service";
 import { DialogRequest, DialogType } from "../../../shared/models/confirmation-dialog.model";
 import { ConfirmationDialogService } from "../../../core/services/confirmation-dialog.service";
+import { SignalrService } from "../../../core/services/signalr.service";
 
 @Component({
   imports: [
@@ -37,6 +40,9 @@ export class SaleDetails {
   confirmationDialogServ = inject(ConfirmationDialogService);
   deliveryServ = inject(DeliveryService);
   deliveryMethods = signal<DeliveryMethod[]>([]);
+  private signalrService = inject(SignalrService);
+  private destroyRef = inject(DestroyRef);
+  private saleRequest?: Subscription;
 
   // The sale only gives the method's name (UPS2), so find the full method by name
   deliveryMethod = computed(() => {
@@ -53,7 +59,30 @@ export class SaleDetails {
     });
 
     const id = Number(this.route.snapshot.paramMap.get("id"));
-    this.saleServ.getSale(id).subscribe({
+    this.loadSale(id);
+
+    this.destroyRef.onDestroy(() => {
+      this.saleRequest?.unsubscribe();
+    });
+
+    this.signalrService.saleUpdated
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event.id === id) {
+          this.loadSale(id);
+        }
+      });
+
+    this.signalrService.reconnected
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadSale(id);
+      });
+  }
+
+  private loadSale(id: number) {
+    this.saleRequest?.unsubscribe();
+    this.saleRequest = this.saleServ.getSale(id).subscribe({
       next: (res) => {
         this.sale.set(res);
       },
@@ -61,9 +90,9 @@ export class SaleDetails {
         this.toastServ.exposeToastEvent(
           this.translocoServ.translate("sales.details.loadFailed"),
           toastTypes.Error
-        )
-      }
-    })
+        );
+      },
+    });
   }
 
   onShip(id: number) {

@@ -17,6 +17,7 @@ public sealed class OrderPaymentService(
     IUnitOfWork unitOfWork,
     ICacheService cache,
     IRealtimeEventSender events,
+    INotificationService notifications,
     ILogger<OrderPaymentService> logger) : IOrderPaymentService
 {
     // Stripe may prune request-idempotency results after 24 hours. Never
@@ -72,13 +73,32 @@ public sealed class OrderPaymentService(
             !string.Equals(order.PaymentIntentId, intent.Id, StringComparison.Ordinal))
             throw new InvalidOperationException("An order cannot have two PaymentIntents.");
 
+        var statusChanged = false;
         await using (var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable, cancellationToken))
         {
-            var before = order.Status;
+            context.ChangeTracker.Clear();
+            var freshOrder = await context.Orders
+                .Include(o => o.SellerOrders)
+                .SingleOrDefaultAsync(o => o.Id == orderId && o.BuyerId == buyerId,
+                    cancellationToken);
+            if (freshOrder is null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return null;
+            }
+            order = freshOrder;
+            if (order.PaymentIntentId is not null &&
+                !string.Equals(order.PaymentIntentId, intent.Id, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("An order cannot have two PaymentIntents.");
+            }
+
+            var previousStatus = order.Status;
             order.PaymentIntentId = intent.Id;
             ApplyState(order, intent, eventType: null);
-            var released = await ReleaseIfEndedAsync(order, before);
+            var released = await ReleaseIfEndedAsync(order, previousStatus);
+            statusChanged = order.Status != previousStatus;
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             if (released.Count != 0)
@@ -86,6 +106,10 @@ public sealed class OrderPaymentService(
                 await InvalidateProductCacheAsync();
                 await PublishRestockedAsync(released);
             }
+        }
+        if (statusChanged)
+        {
+            await PublishOrderChangedAsync(order, sendNotifications: true);
         }
         if (order.Status == OrderStatus.Cancelled)
             throw new InvalidOperationException("This order cannot be paid.");
@@ -137,8 +161,7 @@ public sealed class OrderPaymentService(
         }
 
         List<(int ProductId, string SellerId)> stockReleased = [];
-        string? changedBuyerId = null;
-        int? changedOrderId = null;
+        Order? changedOrder = null;
         // Foreign/mismatched provider events cannot succeed on retry. Record
         // their verified IDs and acknowledge, avoiding days of useless retries.
         if (order is null)
@@ -171,13 +194,12 @@ public sealed class OrderPaymentService(
             else
             {
                 order.PaymentIntentId ??= intent.Id;
-                var before = order.Status;
+                var previousStatus = order.Status;
                 ApplyState(order, intent, eventType);
-                stockReleased = await ReleaseIfEndedAsync(order, before);
-                if (order.Status != before)
+                stockReleased = await ReleaseIfEndedAsync(order, previousStatus);
+                if (order.Status != previousStatus)
                 {
-                    changedBuyerId = order.BuyerId;
-                    changedOrderId = order.Id;
+                    changedOrder = order;
                 }
             }
         }
@@ -189,13 +211,6 @@ public sealed class OrderPaymentService(
         {
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            if (stockReleased.Count != 0)
-            {
-                await InvalidateProductCacheAsync();
-                await PublishRestockedAsync(stockReleased);
-            }
-            if (changedOrderId.HasValue && changedBuyerId is not null)
-                await PublishOrderChangedAsync(changedBuyerId, changedOrderId.Value);
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
@@ -205,6 +220,16 @@ public sealed class OrderPaymentService(
                 .AnyAsync(e => e.Id == eventId, cancellationToken))
                 return;
             throw;
+        }
+
+        if (stockReleased.Count != 0)
+        {
+            await InvalidateProductCacheAsync();
+            await PublishRestockedAsync(stockReleased);
+        }
+        if (changedOrder is not null)
+        {
+            await PublishOrderChangedAsync(changedOrder, sendNotifications: true);
         }
     }
 
@@ -272,17 +297,18 @@ public sealed class OrderPaymentService(
         context.ChangeTracker.Clear();
         var order = await context.Orders.Include(o => o.SellerOrders)
             .SingleAsync(o => o.Id == orderId, cancellationToken);
-        var before = order.Status;
-        if (before == OrderStatus.Refunded)
+        var previousStatus = order.Status;
+        if (previousStatus == OrderStatus.Refunded)
         {
             await transaction.CommitAsync(cancellationToken);
             return;
         }
-        if (before != OrderStatus.Paid)
+        if (previousStatus != OrderStatus.Paid)
             throw new InvalidOperationException("Only paid orders may be refunded.");
 
         MarkRefunded(order);
-        var released = await ReleaseIfEndedAsync(order, before);
+        var released = await ReleaseIfEndedAsync(order, previousStatus);
+        var statusChanged = order.Status != previousStatus;
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         if (released.Count != 0)
@@ -290,7 +316,10 @@ public sealed class OrderPaymentService(
             await InvalidateProductCacheAsync();
             await PublishRestockedAsync(released);
         }
-        await PublishOrderChangedAsync(order.BuyerId, order.Id);
+        if (statusChanged)
+        {
+            await PublishOrderChangedAsync(order, sendNotifications: true);
+        }
     }
 
     public async Task<ReconciliationResult> ReconcileAsync(
@@ -343,14 +372,15 @@ public sealed class OrderPaymentService(
                     continue;
 
                 VerifyOwnershipAndAmount(order, intent);
-                var before = order.Status;
+                var previousStatus = order.Status;
                 var hadPendingFulfillment = order.SellerOrders.Any(
                     so => so.FulfillmentStatus == FulfillmentStatus.Pending);
                 ApplyState(order, intent, eventType: null);
-                var released = await ReleaseIfEndedAsync(order, before);
-                var changed = order.Status != before ||
-                    (hadPendingFulfillment && order.SellerOrders.Any(
-                        so => so.FulfillmentStatus == FulfillmentStatus.Processing));
+                var released = await ReleaseIfEndedAsync(order, previousStatus);
+                var statusChanged = order.Status != previousStatus;
+                var saleChanged = hadPendingFulfillment && order.SellerOrders.Any(
+                    so => so.FulfillmentStatus == FulfillmentStatus.Processing);
+                var changed = statusChanged || saleChanged;
                 if (changed)
                 {
                     await context.SaveChangesAsync(cancellationToken);
@@ -362,7 +392,10 @@ public sealed class OrderPaymentService(
                     await InvalidateProductCacheAsync();
                     await PublishRestockedAsync(released);
                 }
-                if (changed) await PublishOrderChangedAsync(order.BuyerId, order.Id);
+                if (changed)
+                {
+                    await PublishOrderChangedAsync(order, sendNotifications: statusChanged);
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -426,12 +459,119 @@ public sealed class OrderPaymentService(
         }
     }
 
-    private async Task PublishOrderChangedAsync(string buyerId, int orderId)
+    private async Task PublishOrderChangedAsync(Order order, bool sendNotifications)
     {
-        try { await events.SendToUserAsync(buyerId, "OrderUpdated", new { id = orderId }); }
-        catch (Exception ex)
+        if (sendNotifications)
         {
-            logger.LogWarning(ex, "Could not publish updated order {OrderId}", orderId);
+            await SendOrderNotificationsAsync(order);
+        }
+
+        try
+        {
+            await events.SendToUserAsync(
+                order.BuyerId,
+                "OrderUpdated",
+                new { id = order.Id });
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(
+                error,
+                "Could not publish updated order {OrderId}",
+                order.Id);
+        }
+
+        if (order.Status is OrderStatus.Paid or OrderStatus.Refunded)
+        {
+            foreach (var sellerOrder in order.SellerOrders)
+            {
+                try
+                {
+                    await events.SendToUserAsync(
+                        sellerOrder.SellerId,
+                        "SaleUpdated",
+                        new { id = sellerOrder.Id });
+                }
+                catch (Exception error)
+                {
+                    logger.LogWarning(
+                        error,
+                        "Could not publish updated sale {SellerOrderId} for order {OrderId}",
+                        sellerOrder.Id,
+                        order.Id);
+                }
+            }
+        }
+
+        try
+        {
+            await events.SendToGroupAsync(
+                "Admins",
+                "OrdersChanged",
+                new { id = order.Id });
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(
+                error,
+                "Could not publish admin order change for order {OrderId}",
+                order.Id);
+        }
+    }
+
+    private async Task SendOrderNotificationsAsync(Order order)
+    {
+        var orderReference = $"#{order.Id}";
+        NotificationType? buyerNotificationType = order.Status switch
+        {
+            OrderStatus.Paid => NotificationType.OrderPaid,
+            OrderStatus.PaymentFailed => NotificationType.PaymentFailed,
+            OrderStatus.Cancelled => NotificationType.OrderCancelled,
+            OrderStatus.Refunded => NotificationType.OrderRefunded,
+            _ => null
+        };
+
+        if (buyerNotificationType.HasValue)
+        {
+            try
+            {
+                await notifications.CreateNotificationAsync(
+                    order.BuyerId,
+                    buyerNotificationType.Value,
+                    order.Id,
+                    orderReference);
+            }
+            catch (Exception error)
+            {
+                logger.LogWarning(
+                    error,
+                    "Could not create {NotificationType} notification for order {OrderId}",
+                    buyerNotificationType.Value,
+                    order.Id);
+            }
+        }
+
+        if (order.Status == OrderStatus.Paid)
+        {
+            foreach (var sellerOrder in order.SellerOrders)
+            {
+                try
+                {
+                    await notifications.CreateNotificationAsync(
+                        sellerOrder.SellerId,
+                        NotificationType.OrderReceived,
+                        sellerOrder.Id,
+                        orderReference);
+                }
+                catch (Exception error)
+                {
+                    logger.LogWarning(
+                        error,
+                        "Could not create OrderReceived notification for sale {SellerOrderId} of order {OrderId}",
+                        sellerOrder.Id,
+                        order.Id);
+                }
+            }
         }
     }
 
@@ -492,7 +632,7 @@ public sealed class OrderPaymentService(
                     continue;
                 }
 
-                var before = order.Status;
+                var previousStatus = order.Status;
                 if (intent is null)
                     order.Status = OrderStatus.Cancelled;
                 else
@@ -501,9 +641,9 @@ public sealed class OrderPaymentService(
                     ApplyState(order, intent, null);
                 }
 
-                var released = await ReleaseIfEndedAsync(order, before);
-                var changed = order.Status != before;
-                if (changed)
+                var released = await ReleaseIfEndedAsync(order, previousStatus);
+                var statusChanged = order.Status != previousStatus;
+                if (statusChanged)
                 {
                     await context.SaveChangesAsync(cancellationToken);
                     expired++;
@@ -514,7 +654,10 @@ public sealed class OrderPaymentService(
                     await InvalidateProductCacheAsync();
                     await PublishRestockedAsync(released);
                 }
-                if (changed) await PublishOrderChangedAsync(order.BuyerId, order.Id);
+                if (statusChanged)
+                {
+                    await PublishOrderChangedAsync(order, sendNotifications: true);
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

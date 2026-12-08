@@ -114,7 +114,7 @@
       "followingAndFollowersPage": "Page des abonnements et des abonnés",
       "productsApiListFiltersSearch": "API des produits : liste, filtres et recherche",
       "redisCache": "Cache Redis",
-      "redisCartCommands": "Commandes Redis pour le panier",
+      "redisHashCart": "Panier Redis (hash)",
       "currentStockInCartResponses": "Stock actuel dans les réponses de l’API du panier",
       "sellerProfileApi": "API du profil vendeur",
       "followAndUnfollowApi": "API de suivi et de désabonnement",
@@ -189,7 +189,6 @@
       "secretManagerInfisical": "Gestionnaire de secrets (Infisical)",
       "statusPage": "Page d’état"
     },
-    "inProgress": "En cours",
     "contact": "Nous contacter",
     "github": "Ouvrir le projet sur GitHub",
     "githubNote": "Une question, un bug, une idée ? Ouvrez une issue."
@@ -559,8 +558,8 @@
     "s10_title": "10. Modifications de cette politique",
     "s10_p1": "Nous pouvons mettre à jour cette page quand le site change. La nouvelle date sera affichée en haut.",
     "team": {
-      "a": "Responsable technique · cœur du backend · base de données",
-      "b": "Fonctionnalités backend",
+      "a": "Cœur du backend · base de données",
+      "b": "Responsable technique · fonctionnalités backend",
       "c": "Cœur du frontend",
       "d": "Product Owner · fonctionnalités frontend",
       "e": "Chef de projet · DevOps",
@@ -692,7 +691,8 @@
       "back": "Retour",
       "pay": "Payer :",
       "termsPrefix": "En payant, vous acceptez les",
-      "termsLink": "Conditions d'utilisation."
+      "termsLink": "Conditions d'utilisation.",
+      "orderFailed": "Impossible de passer votre commande. Veuillez réessayer."
     },
     "payment": {
       "title": "Comment voulez-vous payer ?",
@@ -753,7 +753,7 @@
         "line1": "Saisissez votre adresse (2 à 200 caractères).",
         "line2": "Vérifiez cette ligne.",
         "city": "Saisissez votre ville.",
-        "state": "Vérifiez votre région.",
+        "state": "Saisissez votre région.",
         "country": "Saisissez votre pays.",
         "postalCode": "Saisissez un code postal valide (2 à 30 caractères)."
       }

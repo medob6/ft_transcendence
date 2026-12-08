@@ -59,15 +59,9 @@
           }
         </div>
         <div class="form-field full-width">
-          <label for="state">
-            <span class="optional"
-              >{{ "checkout.address.optional" | transloco }}</span
-            >
-            {{ "checkout.address.state" | transloco }}</label
-          >
+          <label for="state">{{ "checkout.address.state" | transloco }}</label>
           <input id="state" type="text" appInput formControlName="state" />
           @if (isInvalid("state")) {
-
           <p class="error-hint" role="alert">
             {{ "checkout.address.errors.state" | transloco }}
           </p>

@@ -17,6 +17,7 @@ public sealed class SellerSalesService(
     IUnitOfWork unitOfWork,
     ICacheService cache,
     IRealtimeEventSender events,
+    INotificationService notifications,
     IConfiguration configuration,
     ILogger<SellerSalesService> logger) : ISellerSalesService
 {
@@ -73,7 +74,26 @@ public sealed class SellerSalesService(
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        await NotifyOrderAsync(sale.Order.BuyerId, sale.OrderId);
+
+        NotificationType? notificationType = next switch
+        {
+            FulfillmentStatus.Shipped => NotificationType.OrderShipped,
+            FulfillmentStatus.Delivered => NotificationType.OrderDelivered,
+            _ => null
+        };
+        if (notificationType.HasValue)
+        {
+            await NotifyBuyerAsync(
+                sale.Order.BuyerId,
+                notificationType.Value,
+                sale.OrderId);
+        }
+
+        await NotifyOrderAsync(
+            sale.Order.BuyerId,
+            sale.OrderId,
+            sellerId,
+            sellerOrderId);
         return Updated();
     }
 
@@ -101,6 +121,7 @@ public sealed class SellerSalesService(
 
         var releasedProducts = new List<int>();
         string? changedBuyerId = null;
+        var orderRefunded = false;
 
         await using (var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable, cancellationToken))
@@ -184,6 +205,7 @@ public sealed class SellerSalesService(
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             changedBuyerId = order.BuyerId;
+            orderRefunded = order.Status == OrderStatus.Refunded;
         }
 
         try { await cache.IncrementAsync("products:cache-version"); }
@@ -196,7 +218,20 @@ public sealed class SellerSalesService(
         foreach (var productId in releasedProducts.Distinct())
             await NotifyStockAsync(productId, sellerId);
         if (changedBuyerId is not null)
-            await NotifyOrderAsync(changedBuyerId, orderId.Value);
+        {
+            var cancelNotificationType = orderRefunded
+                ? NotificationType.OrderRefunded
+                : NotificationType.OrderCancelled;
+            await NotifyBuyerAsync(
+                changedBuyerId,
+                cancelNotificationType,
+                orderId.Value);
+            await NotifyOrderAsync(
+                changedBuyerId,
+                orderId.Value,
+                sellerId,
+                sellerOrderId);
+        }
 
         return Updated();
     }
@@ -210,12 +245,79 @@ public sealed class SellerSalesService(
         }
     }
 
-    private async Task NotifyOrderAsync(string buyerId, int orderId)
+    private async Task NotifyBuyerAsync(
+        string buyerId,
+        NotificationType notificationType,
+        int orderId)
     {
-        try { await events.SendToUserAsync(buyerId, "OrderUpdated", new { id = orderId }); }
-        catch (Exception ex)
+        try
         {
-            logger.LogWarning(ex, "Could not publish changed order {OrderId}", orderId);
+            await notifications.CreateNotificationAsync(
+                buyerId,
+                notificationType,
+                orderId,
+                $"#{orderId}");
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(
+                error,
+                "Could not create {NotificationType} notification for order {OrderId}",
+                notificationType,
+                orderId);
+        }
+    }
+
+    private async Task NotifyOrderAsync(
+        string buyerId,
+        int orderId,
+        string sellerId,
+        int sellerOrderId)
+    {
+        try
+        {
+            await events.SendToUserAsync(
+                buyerId,
+                "OrderUpdated",
+                new { id = orderId });
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(
+                error,
+                "Could not publish changed order {OrderId}",
+                orderId);
+        }
+
+        try
+        {
+            await events.SendToUserAsync(
+                sellerId,
+                "SaleUpdated",
+                new { id = sellerOrderId });
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(
+                error,
+                "Could not publish changed sale {SellerOrderId} for order {OrderId}",
+                sellerOrderId,
+                orderId);
+        }
+
+        try
+        {
+            await events.SendToGroupAsync(
+                "Admins",
+                "OrdersChanged",
+                new { id = orderId });
+        }
+        catch (Exception error)
+        {
+            logger.LogWarning(
+                error,
+                "Could not publish admin order change for order {OrderId}",
+                orderId);
         }
     }
 

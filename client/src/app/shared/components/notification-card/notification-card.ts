@@ -58,6 +58,20 @@ export class NotificationCard {
       case "ProductUpdated":
       case "NewProduct":
         return notification.referenceId ? "/shop/" + notification.referenceId : null;
+      case "OrderPlaced":
+      case "OrderPaid":
+      case "PaymentFailed":
+      case "OrderCancelled":
+      case "OrderShipped":
+      case "OrderDelivered":
+      case "OrderRefunded":
+        return notification.referenceId
+          ? "/account/order-details/" + notification.referenceId
+          : null;
+      case "OrderReceived":
+        return notification.referenceId
+          ? "/account/sale-details/" + notification.referenceId
+          : "/account/sales";
       case "ApiKeyCreated":
       case "ApiKeyRevoked":
         return "/account/settings/api-keys";

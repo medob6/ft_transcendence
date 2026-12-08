@@ -5,7 +5,7 @@ export const team = [
     name: "Imane Joubair",
     initials: "IJ",
     github: "ImaneJb1",
-    role: "techLead",
+    role: "developer",
   },
   {
     id: "mohamed",
@@ -13,7 +13,7 @@ export const team = [
     name: "Mohamed Boussetta",
     initials: "MB",
     github: "medob6",
-    role: "developer",
+    role: "techLead",
   },
   {
     id: "alae",
@@ -48,7 +48,6 @@ type TeamMember = (typeof team)[number];
 export type Feature = {
   id: string;
   owners: readonly TeamMember[];
-  inProgress?: boolean;
 };
 
 type FeatureArea = {
@@ -116,7 +115,7 @@ export const features: FeatureArea[] = [
             owners: [imane],
           },
           {
-            id: "redisCartCommands",
+            id: "redisHashCart",
             owners: [mohamed, alae],
           },
           {
@@ -198,7 +197,7 @@ export const features: FeatureArea[] = [
         rows: [
           {
             id: "checkoutAddressAndDelivery",
-            owners: [youness],
+            owners: [youness, alae],
           },
           {
             id: "stripeCardPayment",
@@ -326,7 +325,7 @@ export const features: FeatureArea[] = [
           },
           {
             id: "publicApiWithKeys",
-            owners: [imane],
+            owners: [imane, alae, ilyas],
           },
         ],
       },
@@ -404,7 +403,7 @@ export const features: FeatureArea[] = [
           },
           {
             id: "liveNotificationSending",
-            owners: [imane],
+            owners: [imane, alae],
           },
           {
             id: "liveProductAndStockEvents",
@@ -412,7 +411,7 @@ export const features: FeatureArea[] = [
           },
           {
             id: "liveOrderEvents",
-            owners: [mohamed],
+            owners: [mohamed, alae],
           },
           {
             id: "privateCartEvents",
@@ -438,7 +437,7 @@ export const features: FeatureArea[] = [
           },
           {
             id: "phoneAndArabicLayout",
-            owners: [alae],
+            owners: [alae, youness],
           },
           {
             id: "threeLanguages",
@@ -496,12 +495,10 @@ export const features: FeatureArea[] = [
           {
             id: "secretManagerInfisical",
             owners: [ilyas],
-            inProgress: true,
           },
           {
             id: "statusPage",
-            owners: [ilyas],
-            inProgress: true,
+            owners: [ilyas, alae],
           },
         ],
       },

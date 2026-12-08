@@ -31,6 +31,12 @@
     }
   </ol>
 
+  @if (orderError(); as errorMessage) {
+    <app-alert type="error">
+      {{ errorMessage }}
+    </app-alert>
+  }
+
   <div class="checkout-layout">
     <section class="step-card">
       @switch(checkoutSteps()) { @case (1) {
@@ -53,7 +59,7 @@
         [total]="total()"
         (goTo)="checkoutSteps.set($event)"
         (back)="checkoutSteps.set(3)"
-        (pay)="payment.pay()"
+        (pay)="submitOrder(payment)"
         [isLoading]="payment.paying()"
       />
       } }
@@ -71,6 +77,8 @@
         (next)="checkoutSteps.set(4)"
         (back)="checkoutSteps.set(2)"
         (failed)="checkoutSteps.set(3)"
+        (orderError)="orderError.set($event)"
+        (orderTotal)="orderTotal.set($event)"
       />
     </section>
 

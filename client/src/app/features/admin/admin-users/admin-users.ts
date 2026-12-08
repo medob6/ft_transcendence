@@ -1,4 +1,6 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, DestroyRef, inject, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { merge, Subscription } from "rxjs";
 import { Icon } from "../../../shared/components/icon/icon";
 import { TranslocoPipe, TranslocoService } from "@jsverse/transloco";
 import { FormsModule } from "@angular/forms";
@@ -17,6 +19,7 @@ import { AdminService, ADMIN_PAGE_SIZE } from "../../../core/services/admin.serv
 import { AccountService } from "../../../core/services/account.service";
 import { ToastService, toastTypes } from "../../../core/services/toast.service";
 import { ConfirmationDialogService } from "../../../core/services/confirmation-dialog.service";
+import { SignalrService } from "../../../core/services/signalr.service";
 import { DialogType } from "../../../shared/models/confirmation-dialog.model";
 import { AdminRole, AdminUser } from "../../../shared/models/admin";
 import { Pagination } from "../../../shared/models/pagination";
@@ -46,6 +49,8 @@ export class AdminUsers {
   private toastServ = inject(ToastService);
   private translocoServ = inject(TranslocoService);
   private confirmServ = inject(ConfirmationDialogService);
+  private signalrService = inject(SignalrService);
+  private destroyRef = inject(DestroyRef);
   accountServ = inject(AccountService);
   readonly pageSize = ADMIN_PAGE_SIZE;
   readonly roles: AdminRole[] = ["Admin", "User"];
@@ -54,15 +59,31 @@ export class AdminUsers {
   appliedSearch = signal<string>("");
   pageIndex = signal<number>(0);
   users = signal<Pagination<AdminUser> | null>(null);
+  private usersRequest?: Subscription;
 
   ngOnInit() {
     this.loadUsers();
+
+    this.destroyRef.onDestroy(() => {
+      this.usersRequest?.unsubscribe();
+    });
+
+    merge(this.signalrService.usersChanged, this.signalrService.reconnected)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.loadUsers();
+      });
   }
 
   loadUsers() {
-    this.adminServ.getUsers(this.appliedSearch(), this.pageIndex()).subscribe({
-      next: (res) => { this.users.set(res) },
-      error: () => { this.showError("admin.users.loadFailed") },
+    this.usersRequest?.unsubscribe();
+    this.usersRequest = this.adminServ.getUsers(this.appliedSearch(), this.pageIndex()).subscribe({
+      next: (res) => {
+        this.users.set(res);
+      },
+      error: () => {
+        this.showError("admin.users.loadFailed");
+      },
     });
   }
 

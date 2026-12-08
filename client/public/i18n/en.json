@@ -114,7 +114,7 @@
       "followingAndFollowersPage": "Following and Followers page",
       "productsApiListFiltersSearch": "Products API: list, filters, search",
       "redisCache": "Redis cache",
-      "redisCartCommands": "Redis cart commands",
+      "redisHashCart": "Redis hash cart",
       "currentStockInCartResponses": "Current stock in cart responses",
       "sellerProfileApi": "Seller profile API",
       "followAndUnfollowApi": "Follow and unfollow API",
@@ -189,7 +189,6 @@
       "secretManagerInfisical": "Secret manager (Infisical)",
       "statusPage": "Status page"
     },
-    "inProgress": "In progress",
     "contact": "Contact us",
     "github": "Open the project on GitHub",
     "githubNote": "A question, a bug or an idea? Open an issue there."
@@ -559,8 +558,8 @@
     "s10_title": "10. Changes to this policy",
     "s10_p1": "We may update this page when the site changes. The new date will be shown at the top.",
     "team": {
-      "a": "Tech Lead · backend core · database",
-      "b": "Backend features",
+      "a": "Backend core · database",
+      "b": "Tech Lead · backend features",
       "c": "Frontend core",
       "d": "Product Owner · frontend features",
       "e": "Project Manager · DevOps",
@@ -692,7 +691,8 @@
       "back": "Back",
       "pay": "Pay:",
       "termsPrefix": "By paying, you agree to the",
-      "termsLink": "Terms of Service."
+      "termsLink": "Terms of Service.",
+      "orderFailed": "We couldn't place your order. Please try again."
     },
     "payment": {
       "title": "How do you want to pay?",
@@ -753,7 +753,7 @@
         "line1": "Enter your address (2 to 200 characters).",
         "line2": "Check this line.",
         "city": "Enter your city.",
-        "state": "Check your state.",
+        "state": "Enter your state.",
         "country": "Enter your country.",
         "postalCode": "Enter a valid postal code (2 to 30 characters)."
       }

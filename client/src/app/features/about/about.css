@@ -144,10 +144,6 @@
 .arch-part {
   @apply flex min-h-11 items-center gap-2 overflow-hidden rounded-md border border-outline-variant bg-surface-container py-1.5 pe-2 text-sm transition-opacity duration-200 motion-reduce:transition-none;
 
-  &.in-progress {
-    @apply border-dashed;
-  }
-
   &.faded {
     @apply opacity-40;
   }
@@ -171,11 +167,6 @@
 
 .owner-badge {
   @apply flex size-6 shrink-0 items-center justify-center rounded-full bg-(--person) text-xs font-bold text-on-person;
-}
-
-.feature-status {
-  --icon-size: 1rem;
-  @apply flex min-h-7 items-center gap-2 rounded-2xl bg-primary/10 px-2.5 text-xs font-medium text-primary;
 }
 
 .about-github {

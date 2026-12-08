@@ -112,3 +112,8 @@ export type PaymentStart = {
 export type OrderEvent = {
   id: number;
 };
+
+// What the hub sends to the seller when one of their sales changes
+export type SaleEvent = {
+  id: number;
+};

@@ -12,6 +12,7 @@ import { ThemeToggleService } from "../../../../core/services/theme-toggle.servi
 import { CartService } from "../../../../core/services/cart.service";
 import { Router } from "@angular/router";
 import { ToastService, toastTypes } from "../../../../core/services/toast.service";
+import { getApiErrorMessage } from "../../../../shared/utils/api-error-message";
 
 @Component({
   imports: [Icon, Button, Separator, TranslocoPipe],
@@ -28,6 +29,8 @@ export class PaymentStep implements OnInit {
   next = output<number>();
   back = output<number>();
   failed = output<void>();
+  orderError = output<string>();
+  orderTotal = output<number>();
   total = input<number>(0);
   checkoutId = input<string>("");
   address = input<Address | null>(null);
@@ -87,18 +90,26 @@ export class PaymentStep implements OnInit {
   }
 
   async pay() {
-
-    const stripe = await this.stripeServ.stripe;
-    const elements = this.elements;
-    if (!stripe || !elements) return;
-    const result = await elements.submit();
-
-    if (result?.error) {
-      this.failed.emit();
+    if (this.paying()) {
       return;
     }
 
     this.paying.set(true);
+
+    const stripe = await this.stripeServ.stripe;
+    const elements = this.elements;
+    if (!stripe || !elements) {
+      this.paying.set(false);
+      return;
+    }
+
+    const result = await elements.submit();
+
+    if (result?.error) {
+      this.paying.set(false);
+      this.failed.emit();
+      return;
+    }
 
     /*
       - elements: stripe elements used to charge client
@@ -107,37 +118,46 @@ export class PaymentStep implements OnInit {
       - action after payment
       NOTE: return_url -> reload the page with a new page like clicking on a link
     */
-    this.orderServ.createOrder(this.checkoutId(), this.address()!).subscribe(
-      {
-        next: (order) => {
-          this.cartServ.refreshCart();
-          this.orderServ.startPayment(order.id).subscribe({
-            next: async (res) => {
-              const payment = await stripe.confirmPayment({
-                elements,
-                clientSecret: res.clientSecret,
-                confirmParams: { return_url: window.location.origin + "/checkout/success?orderId=" + order.id },
-              });
-              if (payment.error) {
-                this.paying.set(false);
-                this.toastServ.exposeToastEvent(
-                  this.translocoServ.translate("checkout.payAgain.declined"),
-                  toastTypes.Error,
-                );
-                this.router.navigate(["/checkout/pay-again", order.id]);
-              }
-            },
-            error: () => {
-              this.failed.emit()
+    this.orderServ.createOrder(this.checkoutId(), this.address()!).subscribe({
+      next: (order) => {
+        this.orderTotal.emit(order.total);
+        this.cartServ.refreshCart();
+        this.orderServ.startPayment(order.id).subscribe({
+          next: async (res) => {
+            const payment = await stripe.confirmPayment({
+              elements,
+              clientSecret: res.clientSecret,
+              confirmParams: {
+                return_url:
+                  window.location.origin +
+                  "/checkout/success?orderId=" +
+                  order.id,
+              },
+            });
+            if (payment.error) {
               this.paying.set(false);
+              this.toastServ.exposeToastEvent(
+                this.translocoServ.translate("checkout.payAgain.declined"),
+                toastTypes.Error,
+              );
+              this.router.navigate(["/checkout/pay-again", order.id]);
             }
-          })
-        },
-        error: () => {
-          this.failed.emit()
-          this.paying.set(false);
-        }
-      }
-    );
+          },
+          error: (error) => {
+            this.handleOrderError(error);
+          },
+        });
+      },
+      error: (error) => {
+        this.handleOrderError(error);
+      },
+    });
+  }
+
+  private handleOrderError(error: unknown) {
+    const fallback = this.translocoServ.translate("checkout.review.orderFailed");
+    const message = getApiErrorMessage(error, fallback);
+    this.orderError.emit(message);
+    this.paying.set(false);
   }
 }

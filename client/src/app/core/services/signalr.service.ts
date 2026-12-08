@@ -10,7 +10,7 @@ import { NotificationService } from "./notification.service";
 import { ToastService, toastTypes } from "./toast.service";
 import { ProductEvent } from "../../shared/models/product";
 import { SellerEvent } from "../../shared/models/seller";
-import { OrderEvent } from "../../shared/models/order";
+import { OrderEvent, SaleEvent } from "../../shared/models/order";
 
 @Injectable({ providedIn: "root" })
 export class SignalrService {
@@ -51,6 +51,16 @@ export class SignalrService {
   // One of your orders changed: paid, shipped, cancelled...
   private orderUpdatedSubject = new Subject<OrderEvent>();
   orderUpdated = this.orderUpdatedSubject.asObservable();
+
+  // One of your sales changed: paid, refunded, shipped, delivered, cancelled
+  private saleUpdatedSubject = new Subject<SaleEvent>();
+  saleUpdated = this.saleUpdatedSubject.asObservable();
+
+  // Admin list events: any user or order changed
+  private usersChangedSubject = new Subject<void>();
+  usersChanged = this.usersChangedSubject.asObservable();
+  private ordersChangedSubject = new Subject<OrderEvent>();
+  ordersChanged = this.ordersChangedSubject.asObservable();
 
   // The signed-in user's cart changed on another tab or after checkout
   private cartUpdatedSubject = new Subject<void>();
@@ -158,6 +168,19 @@ export class SignalrService {
     // Order events, only for the buyer
     connection.on("OrderUpdated", (event: OrderEvent) => {
       this.orderUpdatedSubject.next(event);
+    });
+
+    // Sale events, only for the seller
+    connection.on("SaleUpdated", (event: SaleEvent) => {
+      this.saleUpdatedSubject.next(event);
+    });
+
+    // Admin events, only for users in the Admins group
+    connection.on("UsersChanged", () => {
+      this.usersChangedSubject.next();
+    });
+    connection.on("OrdersChanged", (event: OrderEvent) => {
+      this.ordersChangedSubject.next(event);
     });
 
     // Cart events, only for the signed-in user

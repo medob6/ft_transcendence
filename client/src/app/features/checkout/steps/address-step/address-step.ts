@@ -18,6 +18,7 @@ import { SingleOption } from "../../../../shared/components/lists/single-list/si
 import { Address } from "../../../../shared/models/user";
 import { AccountService } from "../../../../core/services/account.service";
 import { ToastService, toastTypes } from "../../../../core/services/toast.service";
+import { getApiErrorMessage } from "../../../../shared/utils/api-error-message";
 
 @Component({
   imports: [
@@ -77,7 +78,12 @@ export class AddressStep {
         Validators.maxLength(100),
       ],
     }),
-    state: new FormControl("", { validators: [Validators.maxLength(100)] }),
+    state: new FormControl("", {
+      validators: [
+        Validators.required,
+        Validators.maxLength(100),
+      ],
+    }),
     country: new FormControl("", {
       validators: [Validators.required, Validators.maxLength(25)],
     }),
@@ -111,12 +117,11 @@ export class AddressStep {
             this.accountServ.currentUser.set({ ...user, address });
           }
         },
-        error: () => {
-			this.toastServ.exposeToastEvent(
-            this.transloco.translate("checkout.address.saveFailed"),
-            toastTypes.Warning,
-          );
-		},
+        error: (error) => {
+          const fallback = this.transloco.translate("checkout.address.saveFailed");
+          const message = getApiErrorMessage(error, fallback);
+          this.toastServ.exposeToastEvent(message, toastTypes.Warning);
+        },
       });
     }
     this.address.emit(address);
